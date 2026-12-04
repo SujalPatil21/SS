@@ -1,0 +1,135 @@
+Q1. Create a database named RideSharingDB. Create tables with suitable data types and constraints.
+
+CREATE DATABASE RideSharingDB;
+
+USE RideSharingDB;
+
+CREATE TABLE Driver (
+    did INT PRIMARY KEY,
+    name VARCHAR(50) NOT NULL,
+    vehicle VARCHAR(50) UNIQUE
+);
+
+CREATE TABLE Rider (
+    rid INT PRIMARY KEY,
+    name VARCHAR(50) NOT NULL
+);
+
+CREATE TABLE Trip (
+    tid INT PRIMARY KEY,
+    did INT NOT NULL,
+    rid INT NOT NULL,
+    pickup VARCHAR(50),
+    destination VARCHAR(50),
+    distance INT,
+    fare INT,
+    earning INT,
+    payment VARCHAR(50),
+    status VARCHAR(50) DEFAULT 'Completed',
+    FOREIGN KEY (did) REFERENCES Driver(did),
+    FOREIGN KEY (rid) REFERENCES Rider(rid)
+);
+
+Q2. Insert sample records into all tables. Update driver details, delete cancelled trip records, add a new column for vehicle type, demonstrate DESCRIBE.
+
+INSERT INTO Driver VALUES
+    (1,'Amit','MH01'), (2,'Raj','MH02');
+
+INSERT INTO Rider VALUES
+    (1,'Yash'), (2,'Rahul');
+
+INSERT INTO Trip VALUES
+    (1,1,1,'Pune','Pimpri',10,200,160,'UPI','Completed'),
+    (2,1,2,'Pune','Chakan',20,400,320,'Cash','Completed'),
+    (3,1,1,'Pimpri','Pune',10,200,160,'UPI','Completed'),
+    (4,1,2,'Pune','Akurdi',15,300,240,'Cash','Completed'),
+    (5,1,1,'Pune','Chakan',20,400,320,'UPI','Completed'),
+    (6,1,2,'Pune','Pimpri',10,200,160,'Cash','Completed'),
+    (7,1,1,'Pune','Akurdi',15,0,0,'None','Cancelled');
+
+UPDATE Driver SET name = 'Om' WHERE did = 2;
+
+DELETE FROM Trip WHERE tid = 7 AND status = 'Cancelled';
+
+ALTER TABLE Driver ADD vehicle_type VARCHAR(50) DEFAULT 'Car';
+
+DESC Driver;
+
+Q3. Calculate total fare, average ride distance, maximum and minimum fare, total number of trips and total driver earnings using arithmetic operators and built-in aggregate functions. Use LIKE, IN and NOT IN to filter records.
+
+SELECT SUM(fare), AVG(distance), MAX(fare), MIN(fare),
+       COUNT(*), SUM(earning) FROM Trip;
+
+SELECT fare - earning FROM Trip;
+
+SELECT * FROM Rider WHERE name LIKE 'R%';
+
+SELECT * FROM Trip WHERE pickup IN ('Pune','Pimpri');
+
+SELECT * FROM Trip WHERE pickup NOT IN ('Pune','Pimpri');
+
+Q4. Displays driver-wise total trips, vehicle-wise bookings and location-wise ride statistics using GROUP BY and HAVING. Find drivers who have completed more than five trips.
+
+SELECT did, COUNT(*) FROM Trip
+GROUP BY did;
+
+SELECT vehicle, COUNT(*)
+FROM Driver JOIN Trip
+ON Driver.did = Trip.did
+GROUP BY vehicle;
+
+SELECT pickup, COUNT(*), SUM(fare) FROM Trip
+GROUP BY pickup;
+
+SELECT did, COUNT(*) FROM Trip
+WHERE status = 'Completed'
+GROUP BY did
+HAVING COUNT(*) > 5;
+
+Q5. Use EXISTS and NOT EXISTS to identify drivers who have completed rides and drivers who have never received a booking.
+
+SELECT * FROM Driver
+WHERE EXISTS (
+    SELECT 1 FROM Trip
+    WHERE Trip.did = Driver.did AND status = 'Completed'
+);
+
+SELECT * FROM Driver
+WHERE NOT EXISTS (
+    SELECT 1 FROM Trip
+    WHERE Trip.did = Driver.did
+);
+
+Q6. Perform joins to display rider names, driver details, vehicle information, pickup locations and payment information for each trip.
+
+SELECT tid, Rider.name, Driver.name, vehicle,
+       vehicle_type, pickup, fare, payment
+FROM Trip JOIN Rider
+ON Trip.rid = Rider.rid
+JOIN Driver ON Trip.did = Driver.did;
+
+Q7. Write nested queries to find the driver earning the highest amount, riders who have spent more than the average ride fare and drivers whose completed trips exceed the average number of trips.
+
+SELECT * FROM Driver
+WHERE did = (
+    SELECT did FROM Trip
+    GROUP BY did
+    ORDER BY SUM(earning) DESC
+    LIMIT 1);
+
+SELECT * FROM Rider
+WHERE rid IN (
+    SELECT rid FROM Trip
+    GROUP BY rid
+    HAVING SUM(fare) > (SELECT AVG(fare) FROM Trip));
+
+SELECT did, COUNT(*) FROM Trip
+WHERE status = 'Completed'
+GROUP BY did
+HAVING COUNT(*) > (
+    SELECT AVG(total) FROM (
+        SELECT COUNT(Trip.tid) AS total
+        FROM Driver LEFT JOIN Trip
+        ON Driver.did = Trip.did AND Trip.status = 'Completed'
+        GROUP BY Driver.did
+    ) AS T);

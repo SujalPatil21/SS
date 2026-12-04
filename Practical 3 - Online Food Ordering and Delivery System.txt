@@ -1,0 +1,135 @@
+PRACTICAL 3 - ONLINE FOOD ORDERING AND DELIVERY SYSTEM
+
+Q1. Draw an ER diagram. Identify attributes, keys, cardinalities and relationships. Convert the ER diagram into tables and normalize up to 3NF.
+
+Q2. Create the tables with suitable constraints.
+
+CREATE DATABASE FoodDB;
+USE FoodDB;
+
+CREATE TABLE Restaurant(
+    rid INT PRIMARY KEY,
+    name VARCHAR(50) NOT NULL
+);
+
+CREATE TABLE Food(
+    fid INT PRIMARY KEY,
+    name VARCHAR(50),
+    price INT,
+    category VARCHAR(50),
+    rid INT,
+    available VARCHAR(50) DEFAULT 'Yes',
+    FOREIGN KEY(rid) REFERENCES Restaurant(rid)
+);
+
+CREATE TABLE Orders(
+    oid INT PRIMARY KEY,
+    fid INT,
+    customer VARCHAR(50),
+    partner VARCHAR(50),
+    amount INT,
+    payment VARCHAR(50),
+    status VARCHAR(50),
+    FOREIGN KEY(fid) REFERENCES Food(fid)
+);
+
+Q3. Insert sample records. Demonstrate UPDATE, DELETE and DESCRIBE.
+
+INSERT INTO Restaurant VALUES
+(1,'Hotel A'),
+(2,'Hotel B');
+
+INSERT INTO Food VALUES
+(1,'Pizza',200,'Veg',1,'Yes'),
+(2,'Burger',100,'Veg',1,'Yes'),
+(3,'Chicken',300,'Non-Veg',2,'No');
+
+INSERT INTO Orders VALUES
+(1,1,'Amit','Raj',200,'UPI','Completed'),
+(2,2,'Yash','Raj',100,'Cash','Completed'),
+(3,1,'Om','Rahul',200,'UPI','Cancelled');
+
+UPDATE Food SET price = 250
+WHERE fid = 1;
+
+DELETE FROM Orders
+WHERE status = 'Cancelled';
+
+DESC Food;
+
+Q4. Calculate total food orders, total revenue, average food price, highest-priced food item and minimum order value. Use arithmetic, logical, LIKE, IN and NOT IN operators.
+
+SELECT COUNT(*), SUM(amount), MIN(amount) FROM Orders;
+
+SELECT AVG(price), MAX(price) FROM Food;
+
+SELECT * FROM Food
+WHERE price = (SELECT MAX(price) FROM Food);
+
+SELECT name, price + 50 FROM Food;
+
+SELECT * FROM Food
+WHERE price > 100 AND price < 500;
+
+SELECT * FROM Food
+WHERE category = 'Veg' OR price > 200;
+
+SELECT * FROM Food
+WHERE NOT category = 'Veg';
+
+SELECT * FROM Food
+WHERE name LIKE 'P%';
+
+SELECT * FROM Food
+WHERE category IN ('Veg','Non-Veg');
+
+SELECT * FROM Food
+WHERE category NOT IN ('Veg');
+
+Q5. Display restaurant-wise revenue, category-wise food availability and delivery-partner-wise completed orders using GROUP BY and HAVING.
+
+SELECT rid, SUM(amount)
+FROM Food JOIN Orders
+ON Food.fid = Orders.fid
+GROUP BY rid;
+
+SELECT category, COUNT(*)
+FROM Food
+WHERE available = 'Yes'
+GROUP BY category;
+
+SELECT partner, COUNT(*)
+FROM Orders
+WHERE status = 'Completed'
+GROUP BY partner
+HAVING COUNT(*) > 0;
+
+Q6. Use EXISTS and NOT EXISTS to find restaurants that have received orders and food items that have never been ordered.
+
+SELECT * FROM Restaurant
+WHERE EXISTS(
+    SELECT * FROM Food JOIN Orders
+    ON Food.fid = Orders.fid
+    WHERE Food.rid = Restaurant.rid
+);
+
+SELECT * FROM Food
+WHERE NOT EXISTS(
+    SELECT * FROM Orders
+    WHERE Orders.fid = Food.fid
+);
+
+Q7. Use different JOIN operations to display customer details, restaurant names, ordered food items, payment details and delivery partner information.
+
+SELECT customer, Restaurant.name, Food.name, payment, partner
+FROM Restaurant INNER JOIN Food
+ON Restaurant.rid = Food.rid
+INNER JOIN Orders ON Food.fid = Orders.fid;
+
+SELECT Food.name, customer, payment, partner
+FROM Food LEFT JOIN Orders
+ON Food.fid = Orders.fid;
+
+SELECT Food.name, customer, payment, partner
+FROM Orders RIGHT JOIN Food
+ON Orders.fid = Food.fid;

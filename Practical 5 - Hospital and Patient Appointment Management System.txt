@@ -1,0 +1,176 @@
+PRACTICAL 5 - HOSPITAL AND PATIENT APPOINTMENT MANAGEMENT SYSTEM
+
+Database and table setup:
+
+CREATE DATABASE HospitalDB;
+USE HospitalDB;
+
+CREATE TABLE Patient(
+    pid INT PRIMARY KEY,
+    name VARCHAR(50) NOT NULL,
+    phone VARCHAR(50),
+    branch VARCHAR(50)
+);
+
+CREATE TABLE Doctor(
+    did INT PRIMARY KEY,
+    name VARCHAR(50),
+    department VARCHAR(50),
+    fee INT
+);
+
+CREATE TABLE Appointment(
+    aid INT PRIMARY KEY,
+    pid INT,
+    did INT,
+    date DATE,
+    amount INT,
+    status VARCHAR(50),
+    test VARCHAR(50),
+    FOREIGN KEY(pid) REFERENCES Patient(pid),
+    FOREIGN KEY(did) REFERENCES Doctor(did)
+);
+
+Q1. Insert sample patient and appointment records. Update appointment details, delete cancelled appointments, alter table structures and demonstrate DROP and DESCRIBE.
+
+INSERT INTO Patient VALUES
+(1,'Amit','9876543210','Pune'),
+(2,'Raj','9876543211','Mumbai'),
+(3,'Yash','9876543212','Pune');
+
+INSERT INTO Doctor VALUES
+(1,'Patil','Cardiology',500),
+(2,'Shah','General',300);
+
+INSERT INTO Appointment VALUES
+(1,1,1,'2026-12-01',1000,'Completed','Blood'),
+(2,2,1,'2026-12-02',500,'Completed',NULL),
+(3,1,2,'2026-12-03',300,'Completed','X-Ray'),
+(4,2,2,'2026-12-04',300,'Cancelled',NULL);
+
+UPDATE Appointment SET amount = 1200 WHERE aid = 1;
+
+DELETE FROM Appointment WHERE status = 'Cancelled';
+
+ALTER TABLE Patient ADD city VARCHAR(50);
+
+DESC Patient;
+
+Q2. Calculate total appointments, average consultation fees, maximum and minimum billing amounts and total hospital revenue using aggregate functions. Apply arithmetic, logical, LIKE, IN and NOT IN operators.
+
+SELECT COUNT(*), MAX(amount), MIN(amount), SUM(amount)
+FROM Appointment;
+
+SELECT AVG(fee) FROM Doctor;
+
+SELECT name, fee + 100 FROM Doctor;
+
+SELECT * FROM Doctor WHERE fee > 200 AND fee < 600;
+
+SELECT * FROM Doctor WHERE NOT (fee = 100 OR fee = 200);
+
+SELECT * FROM Patient WHERE name LIKE 'A%';
+
+SELECT * FROM Patient WHERE branch IN ('Pune','Mumbai');
+
+SELECT * FROM Patient WHERE branch NOT IN ('Pune','Mumbai');
+
+Q3. Display department-wise patient counts, doctor-wise appointments and monthly revenue using GROUP BY and HAVING.
+
+SELECT department, COUNT(DISTINCT pid)
+FROM Doctor JOIN Appointment
+ON Doctor.did = Appointment.did
+GROUP BY department;
+
+SELECT did, COUNT(*) FROM Appointment
+GROUP BY did
+HAVING COUNT(*) > 0;
+
+SELECT YEAR(date), MONTH(date), SUM(amount)
+FROM Appointment
+GROUP BY YEAR(date), MONTH(date);
+
+Q4. Use EXISTS and NOT EXISTS to find doctors who have appointments and patients who have never booked an appointment.
+
+SELECT * FROM Doctor
+WHERE EXISTS(
+    SELECT * FROM Appointment
+    WHERE Appointment.did = Doctor.did
+);
+
+SELECT * FROM Patient
+WHERE NOT EXISTS(
+    SELECT * FROM Appointment
+    WHERE Appointment.pid = Patient.pid
+);
+
+Q5. Use different JOIN operations to display patient details, doctors, departments, appointments and billing information.
+
+SELECT Patient.name, Doctor.name, Doctor.department,
+       Appointment.aid, Appointment.date, Appointment.amount
+FROM Patient INNER JOIN Appointment
+ON Patient.pid = Appointment.pid
+INNER JOIN Doctor ON Appointment.did = Doctor.did;
+
+SELECT Patient.name, Appointment.aid, Appointment.amount
+FROM Patient LEFT JOIN Appointment
+ON Patient.pid = Appointment.pid;
+
+SELECT Doctor.name, Doctor.department, Appointment.aid, Appointment.amount
+FROM Appointment RIGHT JOIN Doctor
+ON Appointment.did = Doctor.did;
+
+Q6. Write nested queries to identify doctors having the highest number of appointments, patients whose billing amount is above average and departments having more appointments than the average department count.
+
+SELECT * FROM Doctor
+WHERE did IN (
+    SELECT did FROM Appointment
+    GROUP BY did
+    HAVING COUNT(*) = (
+        SELECT MAX(total) FROM (
+            SELECT COUNT(*) AS total
+            FROM Appointment GROUP BY did
+        ) AS Counts
+    )
+);
+
+SELECT * FROM Patient
+WHERE pid IN (
+    SELECT pid FROM Appointment
+    WHERE amount > (SELECT AVG(amount) FROM Appointment)
+);
+
+SELECT department, COUNT(*)
+FROM Doctor JOIN Appointment
+ON Doctor.did = Appointment.did
+GROUP BY department
+HAVING COUNT(*) > (
+    SELECT AVG(total) FROM (
+        SELECT COUNT(*) AS total
+        FROM Doctor JOIN Appointment
+        ON Doctor.did = Appointment.did
+        GROUP BY department
+    ) AS Counts
+);
+
+Q7. Use UNION and UNION ALL to combine patient contact details from different hospital branches. Demonstrate supported set operations for patients who have appointments and patients who have undergone medical tests.
+
+SELECT name, phone FROM Patient WHERE branch = 'Pune'
+UNION
+SELECT name, phone FROM Patient WHERE branch = 'Mumbai';
+
+SELECT name, phone FROM Patient WHERE branch = 'Pune'
+UNION ALL
+SELECT name, phone FROM Patient WHERE branch = 'Mumbai';
+
+SELECT pid FROM Appointment
+INTERSECT
+SELECT pid FROM Appointment WHERE test IS NOT NULL;
+
+SELECT pid FROM Appointment
+EXCEPT
+SELECT pid FROM Appointment WHERE test IS NOT NULL;
+
+Q1. DROP operation (execute last).
+
+DROP TABLE Appointment;

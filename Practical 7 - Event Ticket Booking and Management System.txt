@@ -1,0 +1,154 @@
+PRACTICAL 7 - EVENT TICKET BOOKING AND MANAGEMENT SYSTEM
+
+Q1. Draw an ER diagram. Identify attributes, keys, cardinalities and relationships. Convert the ER model into tables and normalize up to 3NF.
+
+CREATE DATABASE EventDB;
+USE EventDB;
+
+CREATE TABLE Customer(
+    cid INT PRIMARY KEY,
+    name VARCHAR(50)
+);
+
+CREATE TABLE Event(
+    eid INT PRIMARY KEY,
+    name VARCHAR(50),
+    venue VARCHAR(50),
+    organizer VARCHAR(50),
+    category VARCHAR(50),
+    price INT
+);
+
+CREATE TABLE Booking(
+    bid INT PRIMARY KEY,
+    cid INT,
+    eid INT,
+    quantity INT,
+    amount INT,
+    payment VARCHAR(50),
+    status VARCHAR(50),
+    feedback VARCHAR(50),
+    FOREIGN KEY(cid) REFERENCES Customer(cid),
+    FOREIGN KEY(eid) REFERENCES Event(eid)
+);
+
+Q2. Insert sample event and booking records. Update ticket prices, delete cancelled bookings, add columns, and demonstrate DROP, TRUNCATE, DISTINCT and DESCRIBE.
+
+INSERT INTO Customer VALUES
+(1,'Amit'),
+(2,'Raj');
+
+INSERT INTO Event VALUES
+(1,'Concert','Pune','ABC','VIP',1000),
+(2,'Workshop','Mumbai','XYZ','Regular',500);
+
+INSERT INTO Booking VALUES
+(1,1,1,3,3000,'UPI','Confirmed','Good'),
+(2,1,2,1,500,'Cash','Confirmed',NULL),
+(3,2,2,1,500,'UPI','Confirmed',NULL),
+(4,2,1,1,1000,'UPI','Cancelled',NULL);
+
+UPDATE Event SET price = 1200 WHERE eid = 1;
+
+DELETE FROM Booking WHERE status = 'Cancelled';
+
+ALTER TABLE Event ADD date DATE;
+
+SELECT DISTINCT venue FROM Event;
+
+DESC Event;
+
+Q3. Calculate total tickets sold, average ticket price, highest and lowest ticket prices and total event revenue using built-in functions. Use arithmetic, logical, LIKE, IN and NOT IN operators.
+
+SELECT SUM(quantity), SUM(amount) FROM Booking;
+
+SELECT AVG(price), MAX(price), MIN(price) FROM Event;
+
+SELECT name, price + 100 FROM Event;
+
+SELECT * FROM Event WHERE price > 500 AND price < 1500;
+
+SELECT * FROM Event WHERE NOT (price = 100 OR price = 200);
+
+SELECT * FROM Customer WHERE name LIKE 'A%';
+
+SELECT * FROM Event WHERE venue IN ('Pune','Mumbai');
+
+SELECT * FROM Event WHERE venue NOT IN ('Pune','Mumbai');
+
+Q4. Display event-wise ticket sales, venue-wise bookings and organizer-wise revenue using GROUP BY and HAVING.
+
+SELECT eid, SUM(quantity) FROM Booking
+GROUP BY eid;
+
+SELECT venue, COUNT(*)
+FROM Event JOIN Booking
+ON Event.eid = Booking.eid
+GROUP BY venue;
+
+SELECT organizer, SUM(amount)
+FROM Event JOIN Booking
+ON Event.eid = Booking.eid
+GROUP BY organizer
+HAVING SUM(amount) > 0;
+
+Q5. Perform JOIN operations to display customer details, event information, venue details, ticket categories and payments.
+
+SELECT Customer.name, Event.name, venue, category,
+       Booking.amount, payment
+FROM Customer JOIN Booking
+ON Customer.cid = Booking.cid
+JOIN Event ON Booking.eid = Event.eid;
+
+Q6. Write nested queries to find the most popular event, customers who have purchased tickets above the average ticket price and organizers whose revenue exceeds average organizer revenue.
+
+SELECT * FROM Event
+WHERE eid = (
+    SELECT eid FROM Booking
+    GROUP BY eid
+    ORDER BY SUM(quantity) DESC, eid
+    LIMIT 1
+);
+
+SELECT * FROM Customer
+WHERE cid IN (
+    SELECT cid FROM Booking
+    WHERE amount / quantity > (SELECT AVG(price) FROM Event)
+);
+
+SELECT organizer, SUM(amount)
+FROM Event JOIN Booking
+ON Event.eid = Booking.eid
+GROUP BY organizer
+HAVING SUM(amount) > (
+    SELECT AVG(total) FROM (
+        SELECT SUM(amount) AS total
+        FROM Event JOIN Booking
+        ON Event.eid = Booking.eid
+        GROUP BY organizer
+    ) AS Revenue
+);
+
+Q7. Use UNION and UNION ALL to combine attendee lists from different events. Demonstrate supported set operations for customers who have booked tickets and customers who have submitted event feedback.
+
+SELECT cid FROM Booking WHERE eid = 1
+UNION
+SELECT cid FROM Booking WHERE eid = 2;
+
+SELECT cid FROM Booking WHERE eid = 1
+UNION ALL
+SELECT cid FROM Booking WHERE eid = 2;
+
+SELECT cid FROM Booking
+INTERSECT
+SELECT cid FROM Booking WHERE feedback IS NOT NULL;
+
+SELECT cid FROM Booking
+EXCEPT
+SELECT cid FROM Booking WHERE feedback IS NOT NULL;
+
+Q2 (continued). Perform TRUNCATE and DROP at the end.
+
+TRUNCATE TABLE Booking;
+
+DROP TABLE Booking;

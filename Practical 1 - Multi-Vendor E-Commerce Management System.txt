@@ -1,0 +1,143 @@
+Q1. Draw an ER diagram (in Paint file) for the Multi-Vendor E-Commerce System. Identify entities, attributes, primary keys, foreign keys, relationships, cardinalities and suitable generalization/specialization. Convert the ER diagram into relational tables and normalize the design up to 3NF.
+
+Q2. Create a MySQL database named EcommerceDB. Create the required tables using suitable data types and constraints.
+
+CREATE DATABASE EcommerceDB;
+
+USE EcommerceDB;
+
+CREATE TABLE Vendor (
+    vid INT PRIMARY KEY,
+    name VARCHAR(50) NOT NULL UNIQUE
+);
+
+CREATE TABLE Customer (
+    cid INT PRIMARY KEY,
+    name VARCHAR(50) NOT NULL,
+    city VARCHAR(50) DEFAULT 'Pune'
+);
+
+CREATE TABLE Product (
+    pid INT PRIMARY KEY,
+    name VARCHAR(50) NOT NULL,
+    price INT,
+    vid INT NOT NULL,
+    category VARCHAR(50),
+    FOREIGN KEY (vid) REFERENCES Vendor(vid)
+);
+
+CREATE TABLE Orders (
+    oid INT PRIMARY KEY,
+    cid INT NOT NULL,
+    pid INT NOT NULL,
+    quantity INT,
+    amount INT,
+    FOREIGN KEY (cid) REFERENCES Customer(cid),
+    FOREIGN KEY (pid) REFERENCES Product(pid)
+);
+
+Q3. Insert at least five records into each major table. Perform UPDATE, DELETE, ALTER, DROP and TRUNCATE operations. Write SQL queries using arithmetic operators, logical operators, LIKE, IN and NOT IN. Use COUNT, SUM, AVG, MAX and MIN to calculate total sales, average product price, highest-priced product and total number of customers.
+
+INSERT INTO Vendor VALUES
+    (1,'Apple'), (2,'Samsung'),
+    (3,'Dell'), (4,'HP'),
+    (5,'Sony');
+
+INSERT INTO Customer VALUES
+    (1,'Amit','Pune'), (2,'Raj','Mumbai'),
+    (3,'Yash','Pune'), (4,'Rahul','Nashik'),
+    (5,'Om','Delhi');
+
+INSERT INTO Product VALUES
+    (1,'iPhone',80000,1,'Mobile'), (2,'Mobile',20000,2,'Mobile'),
+    (3,'Laptop',60000,3,'Laptop'), (4,'Keyboard',1000,4,'Accessories'),
+    (5,'Headphone',5000,5,'Audio');
+
+INSERT INTO Orders VALUES
+    (1,1,1,1,80000), (2,2,2,2,40000),
+    (3,3,3,1,60000), (4,4,4,2,2000),
+    (5,1,2,1,20000);
+
+UPDATE Customer SET city = 'Pune' WHERE cid = 2;
+
+DELETE FROM Customer WHERE cid = 5;
+
+ALTER TABLE Product ADD stock INT DEFAULT 0;
+
+SELECT name, price + 10 FROM Product;
+
+SELECT * FROM Product
+WHERE price > 1000 AND price < 60000;
+
+SELECT * FROM Product
+WHERE NOT (price = 1000 OR price = 60000);
+
+SELECT * FROM Product WHERE name LIKE 'i%';
+
+SELECT * FROM Product WHERE name IN ('iPhone','Mobile');
+
+SELECT * FROM Product WHERE name NOT IN ('iPhone','Mobile');
+
+SELECT SUM(amount) FROM Orders;
+
+SELECT AVG(price), MIN(price) FROM Product;
+
+SELECT COUNT(*) FROM Customer;
+
+SELECT * FROM Product
+WHERE price = (SELECT MAX(price) FROM Product);
+
+Q4. Use GROUP BY and HAVING to display vendor-wise sales, category-wise product counts and vendors whose total sales exceed Rs. 50,000.
+
+SELECT vid, SUM(amount)
+FROM Product JOIN Orders
+ON Product.pid = Orders.pid
+GROUP BY vid;
+
+SELECT category, COUNT(*) FROM Product
+GROUP BY category;
+
+SELECT vid, SUM(amount)
+FROM Product JOIN Orders
+ON Product.pid = Orders.pid
+GROUP BY vid
+HAVING SUM(amount) > 50000;
+
+Q5. Use EXISTS and NOT EXISTS to find vendors who have products listed and products that have never been ordered.
+
+SELECT * FROM Vendor
+WHERE EXISTS (
+    SELECT 1 FROM Product
+    WHERE Product.vid = Vendor.vid
+);
+
+SELECT * FROM Product
+WHERE NOT EXISTS (
+    SELECT 1 FROM Orders
+    WHERE Orders.pid = Product.pid
+);
+
+Q6. Write nested queries to find the highest-selling product, customers who have placed orders above the average order amount and vendors whose products are priced above the average product price.
+
+SELECT * FROM Product
+WHERE pid = (
+    SELECT pid FROM Orders
+    GROUP BY pid
+    ORDER BY SUM(quantity) DESC
+    LIMIT 1);
+
+SELECT * FROM Customer
+WHERE cid IN (
+    SELECT cid FROM Orders
+    WHERE amount > (SELECT AVG(amount) FROM Orders));
+
+SELECT * FROM Vendor
+WHERE vid IN (
+    SELECT vid FROM Product
+    WHERE price > (SELECT AVG(price) FROM Product));
+
+Q3 (continued - execute last, after Q6): DROP and TRUNCATE operations.
+
+TRUNCATE TABLE Orders;
+
+DROP TABLE Orders;

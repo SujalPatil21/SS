@@ -1,0 +1,129 @@
+PRACTICAL 4 - HOTEL ROOM RESERVATION AND MANAGEMENT SYSTEM
+
+Q1. Draw an ER diagram for the Hotel Management System containing Guest, Room, Room_Category, Reservation, Payment, Service and Feedback entities. Identify attributes, keys, cardinalities and relationships. Convert the ER diagram into relational tables and normalize up to 3NF.
+
+Q2. Create tables with suitable data types and constraints.
+
+CREATE DATABASE HotelDB;
+USE HotelDB;
+
+CREATE TABLE Guest(
+    gid INT PRIMARY KEY,
+    name VARCHAR(50) NOT NULL,
+    city VARCHAR(50) DEFAULT 'Pune'
+);
+
+CREATE TABLE Room(
+    rid INT PRIMARY KEY,
+    category VARCHAR(50),
+    price INT
+);
+
+CREATE TABLE Reservation(
+    bid INT PRIMARY KEY,
+    gid INT,
+    rid INT,
+    checkin DATE,
+    checkout DATE,
+    amount INT,
+    payment VARCHAR(50),
+    status VARCHAR(50),
+    FOREIGN KEY(gid) REFERENCES Guest(gid),
+    FOREIGN KEY(rid) REFERENCES Room(rid)
+);
+
+Q3. Insert sample guest, room and reservation records. Update room prices, delete cancelled reservations, add new columns, and demonstrate DROP and DESCRIBE.
+
+INSERT INTO Guest VALUES
+(1,'Amit','Pune'),
+(2,'Raj','Mumbai'),
+(3,'Yash','Pune');
+
+INSERT INTO Room VALUES
+(1,'Single',1000),
+(2,'Double',2000);
+
+INSERT INTO Reservation VALUES
+(1,1,1,'2026-12-01','2026-12-03',2000,'UPI','Completed'),
+(2,2,2,'2026-12-01','2026-12-04',6000,'Cash','Completed'),
+(3,1,2,'2026-12-05','2026-12-06',2000,'UPI','Cancelled');
+
+UPDATE Room SET price = 1500 WHERE rid = 1;
+
+DELETE FROM Reservation WHERE bid = 3 AND status = 'Cancelled';
+
+ALTER TABLE Room ADD capacity INT;
+
+DESC Room;
+
+Q4. Calculate total reservation amounts, average room prices, maximum room charges, minimum booking amounts and total reservations. Use arithmetic, logical, pattern-matching, IN and NOT IN operators.
+
+SELECT SUM(amount), MIN(amount), COUNT(*) FROM Reservation;
+
+SELECT AVG(price), MAX(price) FROM Room;
+
+SELECT category, price + 500 FROM Room;
+
+SELECT * FROM Room WHERE price > 1000 AND price < 3000;
+
+SELECT * FROM Room WHERE NOT (price = 1000 OR price = 3000);
+
+SELECT * FROM Guest WHERE name LIKE 'A%';
+
+SELECT * FROM Guest WHERE city IN ('Pune','Mumbai');
+
+SELECT * FROM Guest WHERE city NOT IN ('Pune','Mumbai');
+
+Q5. Display room-category-wise bookings, monthly hotel revenue and guest-wise booking counts using GROUP BY and HAVING.
+
+SELECT category, COUNT(*)
+FROM Room JOIN Reservation
+ON Room.rid = Reservation.rid
+GROUP BY category;
+
+SELECT YEAR(checkin), MONTH(checkin), SUM(amount)
+FROM Reservation
+GROUP BY YEAR(checkin), MONTH(checkin);
+
+SELECT gid, COUNT(*) FROM Reservation
+GROUP BY gid
+HAVING COUNT(*) > 0;
+
+Q6. Use INNER JOIN, LEFT JOIN and RIGHT JOIN to display guest information, room details, reservations and payments.
+
+SELECT Guest.name, Room.category, Reservation.amount, Reservation.payment
+FROM Guest INNER JOIN Reservation
+ON Guest.gid = Reservation.gid
+INNER JOIN Room ON Reservation.rid = Room.rid;
+
+SELECT Guest.name, Reservation.amount, Reservation.payment
+FROM Guest LEFT JOIN Reservation
+ON Guest.gid = Reservation.gid;
+
+SELECT Room.category, Reservation.amount, Reservation.payment
+FROM Reservation RIGHT JOIN Room
+ON Reservation.rid = Room.rid;
+
+Q7. Write nested queries to find the most expensive room, guests who have spent more than the average guest spending and rooms whose prices are above the average room price.
+
+SELECT * FROM Room
+WHERE price = (SELECT MAX(price) FROM Room);
+
+SELECT * FROM Guest
+WHERE gid IN (
+    SELECT gid FROM Reservation
+    GROUP BY gid
+    HAVING SUM(amount) > (
+        SELECT AVG(total) FROM (
+            SELECT SUM(amount) AS total
+            FROM Reservation GROUP BY gid
+        ) AS Spending
+    )
+);
+
+SELECT * FROM Room
+WHERE price > (SELECT AVG(price) FROM Room);
+
+Q3. DROP operation (execute last).
+
+DROP TABLE Reservation;

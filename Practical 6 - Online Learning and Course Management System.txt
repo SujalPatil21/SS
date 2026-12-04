@@ -1,0 +1,138 @@
+PRACTICAL 6 - ONLINE LEARNING AND COURSE MANAGEMENT SYSTEM
+
+Q1. Draw an ER diagram containing Student, Instructor, Course, Module, Enrollment, Assignment, Submission, Assessment and Certificate entities. Identify attributes, keys, cardinalities and relationships. Include suitable generalization/specialization for users. Convert the ER model into relational tables and normalize up to 3NF.
+
+Q2. Create tables using appropriate constraints.
+
+CREATE DATABASE LearningDB;
+USE LearningDB;
+
+CREATE TABLE Student(
+    sid INT PRIMARY KEY,
+    name VARCHAR(50) NOT NULL
+);
+
+CREATE TABLE Instructor(
+    iid INT PRIMARY KEY,
+    name VARCHAR(50)
+);
+
+CREATE TABLE Course(
+    cid INT PRIMARY KEY,
+    name VARCHAR(50),
+    fees INT,
+    iid INT,
+    FOREIGN KEY(iid) REFERENCES Instructor(iid)
+);
+
+CREATE TABLE Enrollment(
+    eid INT PRIMARY KEY,
+    sid INT,
+    cid INT,
+    marks INT,
+    submitted VARCHAR(50),
+    FOREIGN KEY(sid) REFERENCES Student(sid),
+    FOREIGN KEY(cid) REFERENCES Course(cid)
+);
+
+Sample records for the following queries:
+
+INSERT INTO Student VALUES
+(1,'Amit'),
+(2,'Raj'),
+(3,'Yash');
+
+INSERT INTO Instructor VALUES
+(1,'Patil'),
+(2,'Shah');
+
+INSERT INTO Course VALUES
+(1,'Java',1000,1),
+(2,'Python',2000,1);
+
+INSERT INTO Enrollment VALUES
+(1,1,1,80,'Yes'),
+(2,1,2,90,'Yes'),
+(3,2,2,NULL,'No');
+
+Q3. Calculate total enrollments, average course fees, highest assessment scores, minimum scores and average student performance using built-in functions. Apply arithmetic, logical, LIKE, IN and NOT IN operators.
+
+SELECT COUNT(*), MAX(marks), MIN(marks), AVG(marks)
+FROM Enrollment;
+
+SELECT AVG(fees) FROM Course;
+
+SELECT name, fees + 500 FROM Course;
+
+SELECT * FROM Course
+WHERE fees > 500 AND fees < 3000;
+
+SELECT * FROM Course
+WHERE fees = 1000 OR fees = 2000;
+
+SELECT * FROM Course WHERE NOT fees = 1000;
+
+SELECT * FROM Student WHERE name LIKE 'A%';
+
+SELECT * FROM Course WHERE fees IN (1000,2000);
+
+SELECT * FROM Course WHERE fees NOT IN (1000,2000);
+
+Q4. Use EXISTS and NOT EXISTS to find instructors who have created courses and students who have not enrolled in any course.
+
+SELECT * FROM Instructor
+WHERE EXISTS(
+    SELECT * FROM Course
+    WHERE Course.iid = Instructor.iid
+);
+
+SELECT * FROM Student
+WHERE NOT EXISTS(
+    SELECT * FROM Enrollment
+    WHERE Enrollment.sid = Student.sid
+);
+
+Q5. Create views for student course details, instructor course allocation and assessment results.
+
+CREATE VIEW StudentCourse AS
+SELECT Student.name AS student, Course.name AS course
+FROM Student JOIN Enrollment
+ON Student.sid = Enrollment.sid
+JOIN Course ON Enrollment.cid = Course.cid;
+
+CREATE VIEW InstructorCourse AS
+SELECT Instructor.name AS instructor, Course.name AS course
+FROM Instructor JOIN Course
+ON Instructor.iid = Course.iid;
+
+CREATE VIEW AssessmentResult AS
+SELECT Student.name, Enrollment.cid, Enrollment.marks
+FROM Student JOIN Enrollment
+ON Student.sid = Enrollment.sid
+WHERE marks IS NOT NULL;
+
+Q6. Use JOIN operations to retrieve student names, enrolled courses, instructor details and assessment marks.
+
+SELECT Student.name, Course.name, Instructor.name, marks
+FROM Student JOIN Enrollment
+ON Student.sid = Enrollment.sid
+JOIN Course ON Enrollment.cid = Course.cid
+JOIN Instructor ON Course.iid = Instructor.iid;
+
+Q7. Use UNION and UNION ALL to combine student lists from different courses. Demonstrate supported set operations for students who have submitted assignments and students who have completed assessments.
+
+SELECT sid FROM Enrollment WHERE cid = 1
+UNION
+SELECT sid FROM Enrollment WHERE cid = 2;
+
+SELECT sid FROM Enrollment WHERE cid = 1
+UNION ALL
+SELECT sid FROM Enrollment WHERE cid = 2;
+
+SELECT sid FROM Enrollment WHERE submitted = 'Yes'
+INTERSECT
+SELECT sid FROM Enrollment WHERE marks IS NOT NULL;
+
+SELECT sid FROM Enrollment WHERE submitted = 'Yes'
+EXCEPT
+SELECT sid FROM Enrollment WHERE marks IS NOT NULL;

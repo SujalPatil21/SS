@@ -1,0 +1,154 @@
+Practical 9: Courier and Logistics Management System
+
+Q1. Draw an ER diagram. Convert the ER model into tables and normalize up to 3NF.
+
+CREATE DATABASE CourierDB;
+USE CourierDB;
+
+CREATE TABLE Customer(
+    cid INT PRIMARY KEY,
+    name VARCHAR(50),
+    city VARCHAR(50)
+);
+
+CREATE TABLE Agent(
+    aid INT PRIMARY KEY,
+    name VARCHAR(50)
+);
+
+CREATE TABLE Shipment(
+    sid INT PRIMARY KEY,
+    cid INT,
+    aid INT,
+    city VARCHAR(50),
+    vehicle VARCHAR(50),
+    centre VARCHAR(50),
+    weight INT,
+    amount INT,
+    payment VARCHAR(50),
+    status VARCHAR(50),
+    FOREIGN KEY(cid) REFERENCES Customer(cid),
+    FOREIGN KEY(aid) REFERENCES Agent(aid)
+);
+
+INSERT INTO Customer VALUES
+(1,'Amit','Pune'),
+(2,'Raj','Mumbai');
+
+INSERT INTO Agent VALUES
+(1,'Yash'),
+(2,'Rahul');
+
+INSERT INTO Shipment VALUES
+(1,1,1,'Pune','Van','Centre A',5,500,'UPI','Delivered'),
+(2,2,1,'Pune','Van','Centre A',3,300,'Cash','Delivered'),
+(3,1,2,'Mumbai','Bike','Centre B',2,200,'UPI','Returned');
+
+Q2. Calculate total shipments, average delivery charges, maximum and minimum parcel weights and total company revenue. Use arithmetic, logical, LIKE, IN and NOT IN operators.
+
+SELECT COUNT(*) FROM Shipment;
+SELECT AVG(amount) FROM Shipment;
+SELECT MAX(weight), MIN(weight) FROM Shipment;
+SELECT SUM(amount) FROM Shipment WHERE status = 'Delivered';
+
+SELECT amount, amount + 100 FROM Shipment;
+SELECT * FROM Shipment WHERE weight > 2 AND amount > 200;
+SELECT * FROM Shipment WHERE city = 'Pune' OR city = 'Mumbai';
+SELECT * FROM Shipment WHERE NOT status = 'Delivered';
+SELECT * FROM Customer WHERE name LIKE 'A%';
+SELECT * FROM Shipment WHERE city IN ('Pune','Mumbai');
+SELECT * FROM Shipment WHERE city NOT IN ('Pune','Mumbai');
+
+Q3. Display city-wise shipments, agent-wise deliveries and vehicle-wise parcel counts using GROUP BY and HAVING.
+
+SELECT city, COUNT(*) FROM Shipment
+GROUP BY city;
+
+SELECT aid, COUNT(*) FROM Shipment
+WHERE status = 'Delivered'
+GROUP BY aid;
+
+SELECT vehicle, COUNT(*) FROM Shipment
+GROUP BY vehicle;
+
+SELECT city, COUNT(*) FROM Shipment
+GROUP BY city
+HAVING COUNT(*) > 1;
+
+Q4. Use EXISTS and NOT EXISTS to find agents who have completed deliveries and distribution centres that have never processed a shipment.
+
+SELECT * FROM Agent
+WHERE EXISTS(
+    SELECT * FROM Shipment
+    WHERE Shipment.aid = Agent.aid
+    AND status = 'Delivered'
+);
+
+SELECT centre FROM (
+    SELECT 'Centre A' AS centre
+    UNION
+    SELECT 'Centre B'
+    UNION
+    SELECT 'Centre C'
+) AS Centre
+WHERE NOT EXISTS(
+    SELECT * FROM Shipment
+    WHERE Shipment.centre = Centre.centre
+);
+
+Q5. Use different JOIN operations to display customer details, parcel information, shipment status, agents and payment details.
+
+SELECT Customer.name, Shipment.weight, Shipment.status,
+Agent.name, Shipment.amount, Shipment.payment
+FROM Customer JOIN Shipment
+ON Customer.cid = Shipment.cid
+JOIN Agent ON Agent.aid = Shipment.aid;
+
+SELECT Customer.name, Shipment.status
+FROM Customer LEFT JOIN Shipment
+ON Customer.cid = Shipment.cid;
+
+SELECT Agent.name, Shipment.status
+FROM Shipment RIGHT JOIN Agent
+ON Shipment.aid = Agent.aid;
+
+Q6. Write nested queries to find the agent with the highest number of deliveries, customers paying above-average delivery charges and cities with more shipments than the average city.
+
+SELECT * FROM Agent
+WHERE aid = (
+    SELECT aid FROM Shipment
+    WHERE status = 'Delivered'
+    GROUP BY aid
+    ORDER BY COUNT(*) DESC
+    LIMIT 1
+);
+
+SELECT * FROM Customer
+WHERE cid IN (
+    SELECT cid FROM Shipment
+    WHERE amount > (SELECT AVG(amount) FROM Shipment)
+);
+
+SELECT city, COUNT(*) FROM Shipment
+GROUP BY city
+HAVING COUNT(*) > (
+    SELECT COUNT(*) / COUNT(DISTINCT city) FROM Shipment
+);
+
+Q7. Use UNION and UNION ALL to combine customer lists from different service locations. Demonstrate supported set operations for delivered and returned shipments.
+
+SELECT name FROM Customer WHERE city = 'Pune'
+UNION
+SELECT name FROM Customer WHERE city = 'Mumbai';
+
+SELECT name FROM Customer WHERE city = 'Pune'
+UNION ALL
+SELECT name FROM Customer WHERE city = 'Mumbai';
+
+SELECT sid FROM Shipment WHERE status = 'Delivered'
+INTERSECT
+SELECT sid FROM Shipment WHERE status = 'Returned';
+
+SELECT sid FROM Shipment WHERE status = 'Delivered'
+EXCEPT
+SELECT sid FROM Shipment WHERE status = 'Returned';

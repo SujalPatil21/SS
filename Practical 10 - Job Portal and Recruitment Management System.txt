@@ -1,0 +1,150 @@
+Practical 10: Job Portal and Recruitment Management System
+
+Q1. Draw an ER diagram. Identify attributes, keys, relationships and cardinalities. Include suitable specialization for candidate and employer account types. Convert the ER diagram into tables and normalize up to 3NF.
+
+CREATE DATABASE JobPortalDB;
+USE JobPortalDB;
+
+CREATE TABLE Company(
+    coid INT PRIMARY KEY,
+    name VARCHAR(50)
+);
+
+CREATE TABLE Candidate(
+    cid INT PRIMARY KEY,
+    name VARCHAR(50)
+);
+
+CREATE TABLE Job(
+    jid INT PRIMARY KEY,
+    name VARCHAR(50),
+    category VARCHAR(50),
+    salary INT,
+    coid INT,
+    FOREIGN KEY(coid) REFERENCES Company(coid)
+);
+
+CREATE TABLE Application(
+    aid INT PRIMARY KEY,
+    cid INT,
+    jid INT,
+    interview DATE,
+    status VARCHAR(50),
+    FOREIGN KEY(cid) REFERENCES Candidate(cid),
+    FOREIGN KEY(jid) REFERENCES Job(jid)
+);
+
+INSERT INTO Company VALUES
+(1,'Google'),
+(2,'Oracle');
+
+INSERT INTO Candidate VALUES
+(1,'Amit'),
+(2,'Raj');
+
+INSERT INTO Job VALUES
+(1,'Java Developer','Backend',80000,1),
+(2,'Web Developer','Frontend',40000,1),
+(3,'SQL Developer','Backend',60000,2);
+
+INSERT INTO Application VALUES
+(1,1,1,'2026-12-10','Selected'),
+(2,1,2,'2026-12-12','Shortlisted');
+
+Q2. Calculate total jobs, average salary offered, maximum and minimum salary, number of applications and total selected candidates. Use arithmetic, logical, LIKE, IN and NOT IN operators.
+
+SELECT COUNT(*) FROM Job;
+SELECT AVG(salary) FROM Job;
+SELECT MAX(salary), MIN(salary) FROM Job;
+SELECT COUNT(*) FROM Application;
+SELECT COUNT(DISTINCT cid) FROM Application WHERE status = 'Selected';
+
+SELECT salary, salary + 1000 FROM Job;
+SELECT * FROM Job WHERE salary > 40000 AND salary < 90000;
+SELECT * FROM Job WHERE category = 'Backend' OR category = 'Frontend';
+SELECT * FROM Job WHERE NOT category = 'Backend';
+SELECT * FROM Candidate WHERE name LIKE 'A%';
+SELECT * FROM Job WHERE category IN ('Backend','Frontend');
+SELECT * FROM Job WHERE category NOT IN ('Backend','Frontend');
+
+Q3. Display company-wise vacancies, job-category-wise applications and candidate-wise interview counts using GROUP BY and HAVING.
+
+SELECT coid, COUNT(*) FROM Job
+GROUP BY coid;
+
+SELECT category, COUNT(*)
+FROM Job JOIN Application
+ON Job.jid = Application.jid
+GROUP BY category;
+
+SELECT cid, COUNT(interview) FROM Application
+GROUP BY cid;
+
+SELECT coid, COUNT(*) FROM Job
+GROUP BY coid
+HAVING COUNT(*) > 1;
+
+Q4. Use EXISTS and NOT EXISTS to find companies that have published vacancies and candidates who have never applied for a job.
+
+SELECT * FROM Company
+WHERE EXISTS(
+    SELECT * FROM Job
+    WHERE Job.coid = Company.coid
+);
+
+SELECT * FROM Candidate
+WHERE NOT EXISTS(
+    SELECT * FROM Application
+    WHERE Application.cid = Candidate.cid
+);
+
+Q5. Use JOIN operations to display candidate details, company information, job descriptions and interview schedules.
+
+SELECT Candidate.name, Company.name, Job.name,
+Job.category, Job.salary, Application.interview
+FROM Candidate JOIN Application
+ON Candidate.cid = Application.cid
+JOIN Job ON Job.jid = Application.jid
+JOIN Company ON Company.coid = Job.coid;
+
+Q6. Write nested queries to find the highest-paying job, candidates applying for jobs with salaries above average and companies having more vacancies than the average company.
+
+SELECT * FROM Job
+WHERE salary = (SELECT MAX(salary) FROM Job);
+
+SELECT * FROM Candidate
+WHERE cid IN (
+    SELECT cid FROM Application
+    WHERE jid IN (
+        SELECT jid FROM Job
+        WHERE salary > (SELECT AVG(salary) FROM Job)
+    )
+);
+
+SELECT coid, COUNT(*) FROM Job
+GROUP BY coid
+HAVING COUNT(*) > (
+    SELECT COUNT(*) / (SELECT COUNT(*) FROM Company) FROM Job
+);
+
+Q7. Use UNION and UNION ALL to combine candidate lists from different job categories. Demonstrate supported set operations for candidates who have applied and candidates who have been shortlisted.
+
+SELECT cid FROM Application
+WHERE jid IN (SELECT jid FROM Job WHERE category = 'Backend')
+UNION
+SELECT cid FROM Application
+WHERE jid IN (SELECT jid FROM Job WHERE category = 'Frontend');
+
+SELECT cid FROM Application
+WHERE jid IN (SELECT jid FROM Job WHERE category = 'Backend')
+UNION ALL
+SELECT cid FROM Application
+WHERE jid IN (SELECT jid FROM Job WHERE category = 'Frontend');
+
+SELECT cid FROM Application
+INTERSECT
+SELECT cid FROM Application WHERE status = 'Shortlisted';
+
+SELECT cid FROM Application
+EXCEPT
+SELECT cid FROM Application WHERE status = 'Shortlisted';
